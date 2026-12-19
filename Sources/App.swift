@@ -27,8 +27,7 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
     private var timer: Timer?
     private var git: ActivityWatch?
     private var folder: ActivityWatch?
-    private var delivery = false
-    private var construction = false
+    private var events = TownEvents()
     private var wallpaper = false
     private var paused = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     private var ready = false
@@ -116,10 +115,23 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
         _ = item(t("Show Preview", "미리보기 열기"), #selector(showPreview))
         if !wallpaper && ready { _ = item(t("Use as Wallpaper", "바탕화면으로 사용"), #selector(useDesktop)) }
         if ready {
-            _ = item(paused ? t("Resume", "재생") : t("Pause", "일시 정지"), #selector(togglePause))
+            if options.values["motion"] != "static" {
+                _ = item(paused ? t("Resume", "재생") : t("Pause", "일시 정지"), #selector(togglePause))
+            }
             item(t("Rain", "비"), #selector(toggleRain)).state = rainSelected ? .on : .off
         }
         list.addItem(.separator())
+        let motion = NSMenuItem()
+        motion.title = t("Motion", "움직임")
+        let modes = NSMenu()
+        motion.submenu = modes
+        for (value, title) in [("live", t("Live", "항상 움직임")), ("events", t("Event-driven", "이벤트만")), ("static", t("Static", "정적"))] {
+            let entry = modes.addItem(withTitle: title, action: #selector(changeMotion(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = value
+            entry.state = options.values["motion"] == value ? .on : .off
+        }
+        list.addItem(motion)
         list.addItem(displayMenu())
         list.addItem(weatherMenu())
         let login = SMAppService.mainApp.status
@@ -134,6 +146,9 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func changeMotion(_ sender: NSMenuItem) {
+        if let value = sender.representedObject as? String { apply(key: "motion", value: value) }
+    }
     @objc private func togglePause() {
         paused.toggle()
         menu()
@@ -246,6 +261,7 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
     private func syncDisplays() {
         let screens = NSScreen.screens
         displays.reconcile(screens.map(\.displayID))
+        events.sync(wallpaper ? displays.enabled.map { Optional($0) } : [nil])
         for id in Array(surfaces.keys) where !wallpaper || !displays.enabled.contains(id) {
             guard let window = surfaces.removeValue(forKey: id), let view = window.contentView as? WKWebView else { continue }
             loaded.remove(ObjectIdentifier(view))
@@ -322,8 +338,8 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
             if kind == .git {
                 let previous = self.settings.integer(forKey: "commits")
                 self.settings.set(min(Int.max - count, max(0, previous)) + count, forKey: "commits")
-                self.construction = true
-            } else { self.delivery = true }
+                self.events.record(.construction)
+            } else { self.events.record(.delivery) }
         }
         if kind == .git { git = watch } else { folder = watch }
         if watch == nil {
@@ -340,7 +356,9 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
     }
 
     private func apply(key: String, value: String) {
+        let wasStatic = options.values["motion"] == "static"
         guard options.set(key: key, value: value, settings: settings) else { return }
+        if key == "motion" && (wasStatic || value == "static") { events.clear() }
         if key == "weather" { weather.select(nil) }
         menu()
         update(force: true)
@@ -402,29 +420,32 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
                             sunrise: weather.sunrise, sunset: weather.sunset)
         let commits = max(0, settings.integer(forKey: "commits"))
         let town = TownGrowth(activeSeconds: activeSeconds, commits: commits)
+        events.observe(level: town.level)
+        if options.values["motion"] == "static" { events.clear() }
         let sample = sampler.sample()
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.count
         var data: [String: Any] = ["cpu": sample.cpu, "down": sample.down, "up": sample.up, "apps": apps,
             "commits": commits, "watchGit": git != nil, "watchFolder": folder != nil,
-            "paused": paused, "delivery": delivery, "construction": construction, "init": force,
+            "paused": paused, "init": force,
             "level": town.level, "progress": town.progress, "coding": life.coding, "audio": life.audio, "idle": life.idle,
             "sky": time.sky, "season": time.season, "weather": currentWeather,
             "liveCity": weather.city?.name(korean: korean) ?? "", "weatherStatus": weather.status,
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled]
         data.merge(options.values) { previous, _ in previous }
-        var consumed = false
         func send(_ window: NSWindow, display: UInt32?) {
             guard let view = window.contentView as? WKWebView else { return }
             let id = ObjectIdentifier(view)
             guard loaded.contains(id) else { return }
-            let suspended = display == nil ? wallpaper || window.isMiniaturized : !window.occlusionState.contains(.visible)
+            let suspended = !window.occlusionState.contains(.visible) || (display == nil && (wallpaper || window.isMiniaturized))
             if suspended {
                 if !hidden.insert(id).inserted && !force { return }
             } else {
                 hidden.remove(id)
-                if !paused { consumed = true }
             }
             var frame = data
+            let effects = events.take(display, suspended: suspended, paused: paused)
+            frame["delivery"] = effects.contains(.delivery)
+            frame["construction"] = effects.contains(.construction)
             frame["wallpaper"] = display != nil
             frame["suspended"] = suspended
             if let display, let clock = displays.clocks[display] { frame["clock"] = clock }
@@ -432,9 +453,5 @@ final class GhostDesktop: NSObject, NSApplicationDelegate, WKScriptMessageHandle
         }
         send(preview, display: nil)
         for (id, window) in surfaces { send(window, display: id) }
-        if consumed {
-            delivery = false
-            construction = false
-        }
     }
 }

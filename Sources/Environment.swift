@@ -29,6 +29,7 @@ struct CityTime {
 
 struct CityOptions {
     static let allowed = [
+        "motion": ["live", "events", "static"],
         "clock": ["auto", "day", "dusk", "night"],
         "weather": ["clear", "cloudy", "rain", "snow", "storm"],
         "seasonMode": ["auto", "spring", "summer", "autumn", "winter"],
@@ -50,6 +51,35 @@ struct CityOptions {
         values[key] = value
         settings.set(value, forKey: key)
         return true
+    }
+}
+
+struct TownEvents {
+    enum Effect { case construction, delivery }
+    private var pending: [UInt32?: Set<Effect>] = [:]
+    private var lastLevel: Int?
+
+    mutating func sync(_ displays: [UInt32?]) {
+        pending = Dictionary(uniqueKeysWithValues: displays.map { ($0, pending[$0] ?? []) })
+    }
+
+    mutating func observe(level: Int) {
+        if let lastLevel, level > lastLevel { record(.construction) }
+        lastLevel = level
+    }
+
+    mutating func record(_ effect: Effect) {
+        for id in pending.keys { pending[id]?.insert(effect) }
+    }
+
+    mutating func take(_ id: UInt32?, suspended: Bool = false, paused: Bool = false) -> Set<Effect> {
+        guard !suspended, let effects = pending[id], !effects.isEmpty else { return [] }
+        pending[id] = []
+        return paused ? [] : effects
+    }
+
+    mutating func clear() {
+        pending = pending.mapValues { _ in [] }
     }
 }
 
