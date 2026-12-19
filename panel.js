@@ -8,6 +8,13 @@
     network: 'Network', apps: 'Apps', commits: 'Commits',
     guide: 'How it works', close: 'Close', heading: 'How the city works',
     settings: 'Settings', auto: 'Auto', season: 'Season', weather: 'Weather', mood: 'Ghost',
+    motion: 'Motion', motionLive: 'Live', motionEvents: 'Event-driven', motionStatic: 'Static',
+    motionHelp: {
+      live: 'The city moves continuously.',
+      events: 'Commits, town upgrades and deliveries trigger short animations. If the city is hidden, they play when you return.',
+      static: 'No animations. You can still change the scene by hand.'
+    },
+    activeTime: 'Active time on your Mac still grows the town.',
     spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
     clear: 'Clear', cloudy: 'Cloudy', snow: 'Snow', storm: 'Storm',
     idle: 'Idle', walk: 'Walk', code: 'Laptop', music: 'Headphones', sleep: 'Sleep', umbrella: 'Umbrella', celebrate: 'Celebrate',
@@ -17,14 +24,14 @@
     behaviorHelp: 'On Auto, the ghost responds to idle time, supported editors in the foreground and audio output. Headphones can mean any sound, not just music.',
     macHelp: 'In the Ghost menu on Mac, you can launch at login, choose displays, set a different sky on each and pick a city for live weather. The rain button switches back to manual weather.',
     simulated: 'Demo mode uses simulated activity. The lightning bolt turns up the load.',
-    actual: 'Live mode shows activity from your Mac.',
+    actual: 'Activity data comes from your Mac.',
     mapping: 'CPU use feeds the factory smoke. Network traffic (downloads + uploads) puts cars on the road. Open more apps to light up more windows.',
     demoWatch: 'In the Mac app, new Git commits grow the tower and new files in a watched folder send a delivery truck.',
     git: 'Git repository connected. New commits grow the tower.',
     noGit: 'Choose “Watch Git Repository…” in the menu bar to grow the tower with each new commit.',
     folder: 'Folder connected. New files send a delivery truck.',
     noFolder: 'Choose “Watch Folder…” in the menu bar and select Downloads to send a truck when a file arrives.',
-    tests: 'The truck and crane test the animations without adding commits.',
+    tests: 'While playing, use the truck and crane to test animations without adding commits. If paused, press ▶ first.',
     back: 'To return from wallpaper mode, choose “Show Preview” in the menu bar.'
   };
   const ko = {
@@ -36,6 +43,13 @@
     network: '네트워크', apps: '앱', commits: '커밋',
     guide: '사용 방법', close: '닫기', heading: '도시가 움직이는 원리',
     settings: '설정', auto: '자동', season: '계절', weather: '날씨', mood: '유령 행동',
+    motion: '움직임', motionLive: '항상 움직임', motionEvents: '이벤트만', motionStatic: '정적',
+    motionHelp: {
+      live: '도시가 계속 움직여요.',
+      events: '커밋하거나 마을이 자라거나 파일이 도착할 때만 잠깐 움직여요. 화면이 가려져 있었다면 다시 보일 때 변화를 보여 줘요.',
+      static: '애니메이션 없이 도시를 보여 줘요. 장면은 직접 바꿀 수 있어요.'
+    },
+    activeTime: 'Mac을 사용한 시간만큼 마을은 계속 자라요.',
     spring: '봄', summer: '여름', autumn: '가을', winter: '겨울',
     clear: '맑음', cloudy: '흐림', snow: '눈', storm: '폭풍',
     idle: '쉬기', walk: '산책', code: '노트북', music: '헤드폰', sleep: '잠자기', umbrella: '우산', celebrate: '축하',
@@ -52,7 +66,7 @@
     noGit: '메뉴 막대에서 ‘Git 저장소 선택…’을 누르면 새 커밋이 쌓일 때마다 타워가 높아져요.',
     folder: '폴더가 연결되어 있어요. 새 파일이 생기면 배달 트럭이 출발해요.',
     noFolder: '메뉴 막대의 ‘폴더 선택…’에서 다운로드 폴더를 고르면 새 파일이 생길 때 배달 트럭이 출발해요.',
-    tests: '트럭과 크레인 버튼은 애니메이션만 보여 줘요. 커밋 수는 바뀌지 않아요.',
+    tests: '재생 중에 트럭과 크레인 버튼으로 애니메이션을 미리 볼 수 있어요. 커밋 수는 바뀌지 않아요. 일시 정지 중이라면 먼저 ▶를 누르세요.',
     back: '배경화면에서 돌아오려면 메뉴 막대에서 ‘미리보기 열기’를 누르세요.'
   };
 
@@ -76,6 +90,10 @@
     const themes = main.querySelectorAll('[data-theme]');
     const actionButtons = main.querySelectorAll('[data-action]');
     const pause = main.querySelector('[data-action="pause"]');
+    const motion = byId('motion');
+    const motionHelp = byId('motion-help');
+    let lastMotion;
+    motion.addEventListener('change', () => actions.motion(motion.value));
     const boost = main.querySelector('[data-action="boost"]');
     let copy = navigator.language.toLowerCase().startsWith('ko') ? ko : en;
     let current;
@@ -109,6 +127,13 @@
     liveWeather.disabled = true;
 
     function renderSettings(state) {
+      if (lastMotion !== state.motion) {
+        motion.value = state.motion;
+        lastMotion = state.motion;
+      }
+      const paused = state.motion !== 'static' && state.paused;
+      const help = [copy.motionHelp[state.motion], copy.activeTime, paused && copy.paused].filter(Boolean).join(' ');
+      if (motionHelp.textContent !== help) motionHelp.textContent = help;
       clock(state.clock, state.theme);
       season(state.seasonMode, state.season);
       mood(state.moodMode, state.mood);
@@ -150,17 +175,25 @@
       byId('status').classList.toggle('live', state.native);
       byId('wallpaper').hidden = !state.native;
       boost.hidden = state.native;
+      const isStatic = state.motion === 'static';
+      const focused = document.activeElement;
       for (const button of themes) button.setAttribute('aria-pressed', button.dataset.theme === state.theme);
       for (const button of actionButtons) {
         const key = button.dataset.action;
+        if (key === 'pause') button.disabled = isStatic;
+        if (key === 'truck' || key === 'build') button.disabled = isStatic || state.paused;
         if (key === 'rain' || key === 'boost') button.setAttribute('aria-pressed', state[key]);
       }
+      if (visibleTip?.disabled) hideTip();
       pause.classList.toggle('paused', state.paused);
       pause.setAttribute('aria-label', state.paused ? copy.resume : copy.pause);
-      const message = state.paused ? copy.paused : '';
+      const message = !isStatic && state.paused ? copy.paused : '';
       if (notice.textContent !== message) {
         notice.textContent = message;
         if (visibleTip) showTip(visibleTip);
+      }
+      if (focused?.disabled && focused.matches('[data-action="truck"], [data-action="build"], [data-action="pause"]')) {
+        (isStatic ? byId('settings') : pause).focus({ preventScroll: true });
       }
       byId('cpu').textContent = `${Math.round(state.cpu * 100)}%`;
       byId('network').textContent = rate(state.down + state.up);
@@ -170,7 +203,7 @@
       byId('watch').textContent = state.native
         ? `${state.watchGit ? copy.git : copy.noGit} ${state.watchFolder ? copy.folder : copy.noFolder}`
         : copy.demoWatch;
-      byId('tests').textContent = copy.tests;
+      byId('tests').textContent = isStatic ? copy.motionHelp.static : copy.tests;
       byId('back').textContent = state.native ? copy.back : '';
       renderSettings(state);
     }
@@ -190,7 +223,7 @@
     for (const button of tips) {
       if (button.closest('dialog')) continue;
       button.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'mouse') showTip(button);
+        if (event.pointerType === 'mouse' && !button.disabled) showTip(button);
       });
       button.addEventListener('focus', () => {
         if (button.matches(':focus-visible')) showTip(button);
