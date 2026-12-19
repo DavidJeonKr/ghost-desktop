@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ghost Desktop by ZeroJ Lab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cg transform='translate(0 1)'%3E%3Cpath fill='%2317203b' d='M9 0h8v1h2v2h2v3h1v8h-1v3h1v4h-5v-1h-2v2h-5v-2H8v1H4v-4h1v-2H0v-4h4V9h2V5h1V2h2z'/%3E%3Cpath fill='%23fffaf1' d='M10 1h6v1h2v2h2v3h1v6h-2v4h1v3h-2v-2h-4v2h-3v-2H7v2H5v-2h1v-2h1V6h1V3h2z'/%3E%3Cpath fill='%2317203b' d='M12 6h2v4h-2zm6 0h2v4h-2z'/%3E%3Cpath fill='%23ffa093' d='M10 10h3v1h-3zm8 0h3v1h-3z'/%3E%3Cpath fill='%23f35e53' d='M1 12h4v-2h2v2h3v1h10v2H9v-1H6v-1H4v1H1z'/%3E%3Cpath fill='%23ffae78' d='M7 12h3v1H7zm3 1h9v1h-9zm-9-1h3v1H1z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./scene.js"></script>
+  <script defer src="./panel.js"></script>
+  <script defer src="./engine.js"></script>
+</head>
+<body>
+  <canvas id="city" width="640" height="360" aria-hidden="true"></canvas>
+  <main hidden>
+    <header>
+      <div class="brand">
+        <svg class="ghost" viewBox="0 0 24 22" aria-hidden="true">
+          <path fill="#17203b" d="M9 0h8v1h2v2h2v3h1v8h-1v3h1v4h-5v-1h-2v2h-5v-2H8v1H4v-4h1v-2H0v-4h4V9h2V5h1V2h2z"/>
+          <path fill="#fffaf1" d="M10 1h6v1h2v2h2v3h1v6h-2v4h1v3h-2v-2h-4v2h-3v-2H7v2H5v-2h1v-2h1V6h1V3h2z"/>
+          <path fill="#c6def0" d="M7 6h1v6H7zm1-3h1v3H8zm-1 13h4v2H7zm4 2h3v2h-3zm4-2h4v2h-4z"/>
+          <path fill="#17203b" d="M12 6h2v4h-2zm6 0h2v4h-2z"/>
+          <path fill="#ffa093" d="M10 10h3v1h-3zm8 0h3v1h-3z"/>
+          <path fill="#f35e53" d="M1 12h4v-2h2v2h3v1h10v2H9v-1H6v-1H4v1H1z"/>
+          <path fill="#ffae78" d="M7 12h3v1H7zm3 1h9v1h-9zm-9-1h3v1H1z"/>
+        </svg>
+        <div><h1>Ghost Desktop</h1><span class="credit">by ZeroJ Lab</span></div>
+        <span id="status"></span>
+      </div>
+      <div class="options">
+        <button id="language"></button>
+        <button id="guide" data-tip="guide" aria-haspopup="dialog">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h2V2h5v1h1v1h1v3h-1v1h-2v1H9v2H7V8h1V7h2V6h1V4H6v2H4zM7 12h2v2H7z"/></svg>
+        </button>
+        <button id="settings" data-tip="settings" aria-haspopup="dialog" aria-controls="settings-dialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M1 5h3V3h6v2h9v2h-9v2H4V7H1zm5 0v2h2V5zM1 13h9v-2h6v2h3v2h-3v2h-6v-2H1zm11 0v2h2v-2z"/></svg>
+          <span data-text="settings"></span>
+        </button>
+      </div>
+      <button id="wallpaper" data-text="wallpaper" hidden></button>
+    </header>
+    <section class="deck" data-label="controls">
+      <div id="paused-notice" role="status" aria-atomic="true"></div>
+      <div class="keys">
+        <div class="group sky" role="group" data-label="sky">
+          <button data-theme="day" data-tip="day">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 0h2v3H9zM4 2l2 2v2H4L2 4zm12 0 2 2-2 2h-2V4zM8 5h4v1h2v2h1v4h-1v2h-2v1H8v-1H6v-2H5V8h1V6h2zM0 9h3v2H0zm17 0h3v2h-3zM4 14h2v2l-2 2-2-2zm10 0h2l2 2-2 2-2-2zM9 17h2v3H9z"/></svg>
+          </button>
+          <button data-theme="dusk" data-tip="dusk">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1h2v3H9zM3 4h2v1h1v2H4V6H3zm12 0h2v2h-1v1h-2V5h1zM8 6h4v1h2v2h1v2h5v2H0v-2h5V9h1V7h2zM3 15h14v1H3zm4 3h6v1H7z"/></svg>
+          </button>
+          <button data-theme="night" data-tip="night">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 2h4v1H9v2H8v4h1v2h2v1h4v-1h2V9h1v5h-2v2h-2v1h-2v1H7v-1H5v-1H4v-2H2V7h1V5h2V3h2zM15 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>
+          </button>
+        </div>
+        <div class="group">
+          <button data-action="rain" data-tip="rain">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M7 2h7v2h2v2h2v1h1v5H1V7h2V5h2V4h2zm1 2v2H6v1H4v2H3v1h14V8h-3V6h-2V4zM5 14h2v2H6v2H4v-2h1zm5 0h2v2h-1v3H9v-3h1zm5 0h2v2h-1v2h-2v-2h1z"/></svg>
+          </button>
+          <button data-action="pause" data-tip="pause">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M4 3h4v14H4zm8 0h4v14h-4z"/><path class="play" d="M5 2h2v1h2v2h3v2h3v2h2v2h-2v2h-3v2H9v2H7v1H5z"/></svg>
+          </button>
+        </div>
+        <div class="group effects" role="group" data-label="effects">
+          <button data-action="truck" data-tip="truck">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M0 4h12v9h1V7h4v2h2v2h1v4h-2v2h-4v-2H7v2H3v-2H0zm15 5v3h3v-1h-1V9zM4 14v2h2v-2zm11 0v2h2v-2z"/></svg>
+          </button>
+          <button data-action="build" data-tip="build">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 1h2v1h2v1h2v1h8v2h-2v5h2v4h-6v-4h2V6H8v11h2v2H2v-2h2V8H0V4h3V3h1V2h1zm0 3h3V3H5zm1 3v2h1V7zm0 4v2h1v-2zm0 4v2h1v-2z" fill-rule="evenodd"/></svg>
+          </button>
+          <button data-action="boost" data-tip="boost" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1h6l-5 7h6L6 20l2-9H3z"/></svg>
+          </button>
+        </div>
+      </div>
+      <dl>
+        <div><dt>CPU</dt><dd id="cpu"></dd></div>
+        <div><dt data-text="network"></dt><dd id="network"></dd></div>
+        <div><dt data-text="apps"></dt><dd id="apps"></dd></div>
+        <div><dt data-text="commits"></dt><dd id="commits"></dd></div>
+      </dl>
+    </section>
+    <div id="hint" aria-hidden="true" hidden></div>
+    <dialog id="guide-dialog" aria-labelledby="heading">
+      <button id="close" data-tip="close" autofocus>×</button>
+      <h2 id="heading" data-text="heading"></h2>
+      <p id="source"></p>
+      <p data-text="mapping"></p>
+      <p id="watch"></p>
+      <p data-text="growthHelp"></p>
+      <p data-text="behaviorHelp"></p>
+      <p id="tests"></p>
+      <p data-text="macHelp"></p>
+      <p id="back"></p>
+    </dialog>
+    <dialog id="settings-dialog" aria-labelledby="settings-heading">
+      <button id="settings-close" data-tip="close" autofocus>×</button>
+      <h2 id="settings-heading" data-text="settings"></h2>
+      <div class="fields">
+        <label for="clock" data-text="sky"></label><select id="clock"></select>
+        <label for="season" data-text="season"></label><select id="season"></select>
+        <label for="mood" data-text="mood"></label><select id="mood"></select>
+        <label for="weather" data-text="weather"></label><select id="weather" aria-describedby="weather-help"></select>
+      </div>
+      <p id="weather-status" role="status"></p>
+      <p id="weather-help" data-text="weatherHelp"></p>
+      <div class="growth">
+        <label for="growth" data-text="town"></label>
+        <strong id="level"></strong>
+        <progress id="growth" max="100" aria-describedby="level"></progress>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>
